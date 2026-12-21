@@ -1,17 +1,11 @@
 #include "matrixCreation.h"
+#include "alignmentData.h"
+#include <iostream>
+
 
 using namespace std;
 
-struct AlignmentData {
-    string seqOne;
-    string seqTwo;
-    
-    int match;
-    int pGap;
-    int pMismatch;
 
-    vector<vector<int>> seqMatrix;
-};
 
 // this function backtracks in the seqMatrix
 // finds all possible alignments of seqOne and seqTwo
