@@ -65,8 +65,8 @@ void recursion(
     int scoreDiag = data.seqMatrix[currIdxSeqOne - 1][currIdxSeqTwo - 1];
 
     // find scores if we came from the resp. adjacent cells
-    int remUp = scoreUp - data.pGap;
-    int remLeft = scoreLeft - data.pGap;
+    int remUp = scoreUp + data.pGap;
+    int remLeft = scoreLeft + data.pGap;
     
     // two cases for diagonal scores
     int remDiag = scoreDiag;
