@@ -5,9 +5,7 @@
 
 using namespace std;
 
-
-
-// this function backtracks in the seqMatrix
+// this function backtracks in the seqMatrix and is the heart of the alignment problem
 // finds all possible alignments of seqOne and seqTwo
 // takes in scores match, pMismatch and pGap
 // builds up strings into currString vars
@@ -21,6 +19,7 @@ using namespace std;
 // currIdxSeqOne and currIdxSeqTwo vars move one position ahead for matrix
 // as compared to the seqOne and seqTwo strings
 // thus use currIdx - 1 for strings
+// current limitation: time can become exponential if many alignments exist
 
 void recursion(
             const AlignmentData &data,
