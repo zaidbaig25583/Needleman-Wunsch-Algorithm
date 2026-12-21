@@ -1,141 +1,171 @@
-#include <iostream>
-#include <string>
-#include <vector>
 #include "matrixCreation.h"
 
 using namespace std;
 
+struct AlignmentData {
+    string seqOne;
+    string seqTwo;
+    
+    int match;
+    int pGap;
+    int pMismatch;
+
+    vector<vector<int>> seqMatrix;
+};
+
+// this function backtracks in the seqMatrix
+// finds all possible alignments of seqOne and seqTwo
+// takes in scores match, pMismatch and pGap
+// builds up strings into currString vars
+// updates currIdx vars
+// stores possible solutions in aligned sequences vector
+// returns 
+
+// NOTE: this solution is only for global alignment as of now
+// would make it compatible with end free and local in later stages of dev
+
+// currIdxSeqOne and currIdxSeqTwo vars move one position ahead for matrix
+// as compared to the seqOne and seqTwo strings
+// thus use currIdx - 1 for strings
+
 void recursion(
-            vector<vector<int>> seqMatrix,
-            string seqOne,
-            string seqTwo,
-            int match,
-            int pMismatch,
-            int pGap,
+            const AlignmentData &data,
             string currStringOne,
             string currStringTwo,
             int currIdxSeqOne,
             int currIdxSeqTwo,
             vector<vector<string>>& alignedSequences) 
-{
+{   
     if (currIdxSeqOne == 0 && currIdxSeqTwo == 0) {
-        vector<string> curr = {currStringOne, currStringTwo};
-        alignedSequences.push_back(curr);
+        vector<string> possibleSol = {currStringOne, currStringTwo};
+        alignedSequences.push_back(possibleSol);
         return;
     }
-
-    if (currIdxSeqTwo == 0) {
-        while (currIdxSeqOne > 0) {
-            currStringOne = seqOne[currIdxSeqOne - 1] + currStringOne;
-            currStringTwo = "_" + currStringTwo;
-            currIdxSeqOne--;
+    else if (currIdxSeqOne == 0) {
+        for (int idx = currIdxSeqTwo - 1; idx >= 0; idx--) {
+            currStringTwo = data.seqTwo[idx] + currStringTwo;
+            currStringOne = '-' + currStringOne;
         }
 
-        alignedSequences.push_back({currStringOne, currStringTwo});
+        vector<string> possibleSol = {currStringOne, currStringTwo};
+        alignedSequences.push_back(possibleSol);
         return;
     }
+    else if (currIdxSeqTwo == 0) {
+        for (int idx = currIdxSeqOne - 1; idx >= 0; idx--) {
+            currStringOne = data.seqOne[idx] + currStringOne;
+            currStringTwo = '-' + currStringTwo;
+        }
+
+        vector<string> possibleSol = {currStringOne, currStringTwo};
+        alignedSequences.push_back(possibleSol);
+        return;
+    }
+
+    // find score of current cell
+    int currScore = data.seqMatrix[currIdxSeqOne][currIdxSeqTwo];
+
+    // find scores of adjacent cells
+    int scoreUp = data.seqMatrix[currIdxSeqOne - 1][currIdxSeqTwo];
+    int scoreLeft = data.seqMatrix[currIdxSeqOne][currIdxSeqTwo - 1];
+    int scoreDiag = data.seqMatrix[currIdxSeqOne - 1][currIdxSeqTwo - 1];
+
+    // find scores if we came from the resp. adjacent cells
+    int remUp = scoreUp - data.pGap;
+    int remLeft = scoreLeft - data.pGap;
     
-    if (currIdxSeqOne == 0) {
-        while (currIdxSeqTwo > 0) {
-            currStringOne = "_" + currStringOne;
-            currStringTwo = seqTwo[currIdxSeqTwo - 1] + currStringTwo;
-            currIdxSeqTwo--;
-        }
-
-        alignedSequences.push_back({currStringOne, currStringTwo});
-        return;
-    }
-
-    char topChar = seqOne[currIdxSeqOne - 1];
-    char leftChar = seqTwo[currIdxSeqTwo - 1];
-
-    int remDiag = seqMatrix[currIdxSeqTwo - 1][currIdxSeqOne - 1];
-    int remLeft = seqMatrix[currIdxSeqTwo][currIdxSeqOne - 1] + pGap;
-    int remUp = seqMatrix[currIdxSeqTwo - 1][currIdxSeqOne] + pGap;
-
-    if (topChar == leftChar) {
-        remDiag += match;
+    // two cases for diagonal scores
+    int remDiag = scoreDiag;
+    if (data.seqOne[currIdxSeqOne - 1] == data.seqTwo[currIdxSeqTwo - 1]) {
+        remDiag += data.match;
     }
     else {
-        remDiag += pMismatch;
+        remDiag += data.pMismatch;
     }
 
-    // use recursion now using by checking cases
-    int currRem = seqMatrix[currIdxSeqTwo][currIdxSeqOne];
+    // compare with current scores
+    if (currScore == remUp) {
+        string newStringOne = data.seqOne[currIdxSeqOne - 1] + currStringOne;
+        string newStringTwo = '-' + currStringTwo;
 
-    if (remDiag == currRem) {
-        string newStringOne = seqOne[currIdxSeqOne - 1] + currStringOne;
-        string newStringTwo = seqTwo[currIdxSeqTwo - 1] + currStringTwo;
-
-        recursion(
-            seqMatrix, seqOne, seqTwo,
-            match, pMismatch, pGap,
-            newStringOne, newStringTwo,
-            currIdxSeqOne - 1, currIdxSeqTwo - 1,
-            alignedSequences
-        );
+        recursion(data, newStringOne, newStringTwo, 
+            currIdxSeqOne - 1, currIdxSeqTwo, 
+            alignedSequences);
     }
+    
+    if (currScore == remLeft) {
+        string newStringOne =  '-' + currStringOne;
+        string newStringTwo = data.seqTwo[currIdxSeqTwo - 1] + currStringTwo;
 
-    if (remUp == currRem) {
-        string newStringOne = "_" + currStringOne;
-        string newStringTwo = seqTwo[currIdxSeqTwo - 1] + currStringTwo;
-
-        recursion(
-            seqMatrix, seqOne, seqTwo,
-            match, pMismatch, pGap,
-            newStringOne, newStringTwo,
-            currIdxSeqOne, currIdxSeqTwo - 1,
-            alignedSequences
-        );
+        recursion(data, newStringOne, newStringTwo, 
+            currIdxSeqOne, currIdxSeqTwo - 1, 
+            alignedSequences);
     }
+    
+    if (currScore == remDiag) {
+        string newStringOne =  data.seqOne[currIdxSeqOne - 1] + currStringOne;
+        string newStringTwo = data.seqTwo[currIdxSeqTwo - 1] + currStringTwo;
 
-    if (remLeft == currRem) {
-        string newStringOne = seqOne[currIdxSeqOne - 1] + currStringOne;
-        string newStringTwo = "_" + currStringTwo;
-
-        recursion(
-            seqMatrix, seqOne, seqTwo,
-            match, pMismatch, pGap,
-            newStringOne, newStringTwo,
-            currIdxSeqOne - 1, currIdxSeqTwo,
-            alignedSequences
-        );
+        recursion(data, newStringOne, newStringTwo, 
+            currIdxSeqOne - 1, currIdxSeqTwo - 1, 
+            alignedSequences);
     }
 }
 
-void printPossibleAlignments(vector<vector<string>> alignedSequences) {
+// returns score
+int printPossibleAlignments(const vector<vector<string>> &alignedSequences, const AlignmentData &data) {
     int count = 1;
+    int score = 0;
 
-    for (vector<string> alignment : alignedSequences) {
+    for (const vector<string> &alignment : alignedSequences) {
+
+        if (alignment.size() != 2 || alignment[0].size() != alignment[1].size()) {
+            cout << "Invalid alignment!" << endl;
+            continue;
+        }
+
         cout << "Alignment " << count << ":" << endl;
 
-        for (string sequence : alignment) {
-            cout << sequence << endl;
+        int currScore = 0;
+        // find out middle string
+        string middleString;
+
+        for (int idx = 0; idx < alignment[0].size(); idx++) {
+            if ((alignment[0][idx] == alignment[1][idx]) && alignment[0][idx] != '-') {
+                // match case
+                middleString += '|';
+                currScore += data.match;
+            }
+            else {
+                // any other case
+                middleString += ' ';
+
+                if (alignment[0][idx] == '-' || alignment[1][idx] == '-') {
+                    currScore += data.pGap;
+                }
+                else {
+                    currScore += data.pMismatch;
+                }
+            }
         }
+
+        // check for first run
+        if (count == 1) {
+            score = currScore;
+        }
+        else if (score != currScore) {
+            cout << "Scores not matching, error!" << endl;
+        }
+
+        cout << alignment[0] << endl;
+        cout << middleString << endl;
+        cout << alignment[1] << endl;
 
         cout << endl;
         count++;
     }
-}
 
-void printScore(vector<string> curr, int match, int pMismatch, int pGap) {
-    int score = 0;
-    string arrangementOne = curr[0];
-    string arrangementTwo = curr[1];
-    int n = arrangementOne.size();
-    for (int i = 0; i < n; i++) {
-        if (arrangementOne[i] == '_' || arrangementTwo[i] == '_') {
-            score += pGap;
-        }
-        else if (arrangementOne[i] == arrangementTwo[i]) {
-            score += match;
-        }
-        else {
-            score += pMismatch;
-        }
-    }
-
-    cout << "Matching score: " << score << endl;
+    return score;
 }
 
 int main() {
@@ -148,20 +178,28 @@ int main() {
     int m = seqOne.size();
     int n = seqTwo.size();
 
-    vector<vector<int>> seqMatrix(n + 1, vector<int>(m + 1));
-    seqMatrix = createSeqMatrix(seqOne, seqTwo, pGap, pMismatch, match);
+    vector<vector<int>> seqMatrix = createSeqMatrix(seqOne, seqTwo, pGap, pMismatch, match);
 
     displaySeqMatrix(seqOne, seqTwo, seqMatrix);
-    
+
+    // create a struct for passing arguments to recursion function
+    AlignmentData data = {seqOne, seqTwo, match, pGap, pMismatch, seqMatrix};
+
+    // ready up vars for recursion arguments
     string currStringOne;
     string currStringTwo;
     int currIdxSeqOne = m;
     int currIdxSeqTwo = n;
     vector<vector<string>> alignedSequences;
 
-    recursion(seqMatrix, seqOne, seqTwo, match, pMismatch, pGap, currStringOne, currStringTwo, currIdxSeqOne, currIdxSeqTwo, alignedSequences);
-    printPossibleAlignments(alignedSequences);
+    // finally, find all possible alignments
+    // store them in alignedSequences
+    recursion(data, currStringOne, currStringTwo, currIdxSeqOne, currIdxSeqTwo, alignedSequences);
 
-    printScore(alignedSequences[0], match, pMismatch, pGap);
+    // read alignedSequences to print all alignments and to find scores
+    int score = printPossibleAlignments(alignedSequences, data);
+
+    cout << "Alignment score: " << score << endl;
+
     return 0;
 }
