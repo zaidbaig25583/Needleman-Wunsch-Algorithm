@@ -22,13 +22,35 @@ struct result {
 
 // functions
 
-std::vector<std::vector<int>> createSeqMatrix(
+
+// matrix creation functions
+
+std::vector<std::vector<int>> createGlobalSeqMatrix(
+    std::string seqOne,
+    std::string seqTwo, 
+    int pGap,
+    int pMismatch,
+    int match
+);
+
+result createLocalSeqMatrix(
     std::string seqOne,
     std::string seqTwo,
     int pGap,
     int pMismatch,
     int match
 );
+
+result createEndFreeSeqMatrix(
+    std::string seqOne,
+    std::string seqTwo,
+    int pGap,
+    int pMismatch,
+    int match
+);
+
+
+// matrix maintenance functions
 
 void displaySeqMatrix(
     std::string seqOne,
